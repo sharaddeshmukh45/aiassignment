@@ -1,0 +1,75 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         String    @default("customer") // admin | customer
+  apiKey       String?   @unique @map("api_key")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  
+  customer     Customer?
+
+  @@map("users")
+}
+
+model Customer {
+  id            Int            @id @default(autoincrement())
+  userId        Int            @unique @map("user_id")
+  name          String
+  phone         String?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  deletedAt     DateTime?      @map("deleted_at")
+  
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+
+  @@map("customers")
+}
+
+model SubscriptionPack {
+  id             Int            @id @default(autoincrement())
+  name           String
+  description    String?
+  sku            String         @unique
+  price          Float
+  validityMonths Int            @map("validity_months")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  deletedAt      DateTime?      @map("deleted_at")
+  
+  subscriptions  Subscription[]
+
+  @@map("subscription_packs")
+}
+
+model Subscription {
+  id            Int               @id @default(autoincrement())
+  customerId    Int               @map("customer_id")
+  packId        Int               @map("pack_id")
+  status        String            @default("requested") // requested | approved | active | inactive | expired
+  requestedAt   DateTime          @default(now()) @map("requested_at")
+  approvedAt    DateTime?         @map("approved_at")
+  assignedAt    DateTime?         @map("assigned_at")
+  expiresAt     DateTime?         @map("expires_at")
+  deactivatedAt DateTime?         @map("deactivated_at")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+  
+  customer      Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  pack          SubscriptionPack  @relation(fields: [packId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
